@@ -1,0 +1,313 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Write app files
+        run: |
+          mkdir -p app/src/main/java/com/my/wattmeter
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'WattMeter'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'com.my.wattmeter'
+            compileSdk 34
+            defaultConfig { applicationId 'com.my.wattmeter2'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Watt Meter 2" android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/my/wattmeter/MainActivity.java <<'EOF'
+          package com.my.wattmeter;
+          import android.app.Activity;
+          import android.content.*;
+          import android.graphics.*;
+          import android.graphics.drawable.GradientDrawable;
+          import android.media.*;
+          import android.os.*;
+          import android.view.*;
+          import android.widget.*;
+          import java.text.SimpleDateFormat;
+          import java.util.*;
+
+          public class MainActivity extends Activity {
+            static final int RED = 0xFFE0294F, GREEN = 0xFF35D07F, CARD = 0xFF1C1C22, GRAY = 0xFF9A9AA3;
+            private final Handler h = new Handler(Looper.getMainLooper());
+            private final ArrayList<Float> points = new ArrayList<>();
+            private final int[] levels = {0, 80, 90, 100};
+            private final Button[] buttons = new Button[4];
+            private SharedPreferences p;
+            private Gauge gauge;
+            private FullCard full;
+            private Graph graph;
+            private TextView why, stats, health, past;
+            private Switch hotSwitch;
+            private double peak = 0, sum = 0;
+            private int count = 0;
+            private boolean rang = false, hotRang = false;
+
+            private final Runnable tick = new Runnable() {
+              public void run() { update(); h.postDelayed(this, 1000); }
+            };
+
+            private GradientDrawable round(int color) {
+              GradientDrawable d = new GradientDrawable();
+              d.setColor(color);
+              d.setCornerRadius(dp(18));
+              return d;
+            }
+            private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+            private LinearLayout card(LinearLayout box, String title) {
+              LinearLayout c = new LinearLayout(this);
+              c.setOrientation(LinearLayout.VERTICAL);
+              c.setBackground(round(CARD));
+              c.setPadding(dp(16), dp(14), dp(16), dp(14));
+              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+              lp.topMargin = dp(12);
+              box.addView(c, lp);
+              text(c, title, 16, Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
+              return c;
+            }
+            private TextView text(LinearLayout box, String s, int size, int color) {
+              TextView t = new TextView(this);
+              t.setText(s);
+              t.setTextSize(size);
+              t.setTextColor(color);
+              t.setPadding(0, dp(3), 0, dp(3));
+              box.addView(t);
+              return t;
+            }
+
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              p = getSharedPreferences("w", MODE_PRIVATE);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              getWindow().setStatusBarColor(0xFF0B0B0F);
+              getWindow().setNavigationBarColor(0xFF0B0B0F);
+              LinearLayout box = new LinearLayout(this);
+              box.setOrientation(LinearLayout.VERTICAL);
+              box.setPadding(dp(16), dp(16), dp(16), dp(24));
+              TextView title = text(box, "W A T T   M E T E R", 14, GRAY);
+              title.setGravity(Gravity.CENTER);
+              gauge = new Gauge(this);
+              box.addView(gauge, new LinearLayout.LayoutParams(-1, dp(300)));
+              full = new FullCard(this);
+              box.addView(full, new LinearLayout.LayoutParams(-1, dp(110)));
+              why = text(card(box, "Ye speed kyun?"), "", 14, GRAY);
+
+              LinearLayout ring = card(box, "Battery kitni ho to ghanti bajay");
+              LinearLayout row = new LinearLayout(this);
+              for (int k = 0; k < 4; k++) {
+                final int v = levels[k];
+                buttons[k] = new Button(this);
+                buttons[k].setText(v == 0 ? "Off" : v + "%");
+                buttons[k].setTextColor(Color.WHITE);
+                buttons[k].setOnClickListener(x -> { p.edit().putInt("ring", v).apply(); rang = false; paint(); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1);
+                lp.setMargins(dp(3), dp(8), dp(3), dp(8));
+                row.addView(buttons[k], lp);
+              }
+              ring.addView(row);
+              hotSwitch = new Switch(this);
+              hotSwitch.setText("Garam ho to khabardar karo");
+              hotSwitch.setTextColor(Color.WHITE);
+              hotSwitch.setChecked(p.getBoolean("hot", true));
+              hotSwitch.setOnCheckedChangeListener((x, on) -> p.edit().putBoolean("hot", on).apply());
+              ring.addView(hotSwitch);
+              paint();
+
+              LinearLayout g = card(box, "Charger lagane se ab tak power");
+              graph = new Graph(this);
+              g.addView(graph, new LinearLayout.LayoutParams(-1, dp(130)));
+              stats = text(card(box, "Saare numbers"), "", 15, Color.LTGRAY);
+              health = text(card(box, "Battery"), "", 15, Color.LTGRAY);
+              past = text(card(box, "Pichli charging"), "", 14, Color.LTGRAY);
+              past.setText(p.getString("log", "Abhi koi record nahi"));
+
+              ScrollView s = new ScrollView(this);
+              s.setBackgroundColor(0xFF0B0B0F);
+              s.addView(box);
+              setContentView(s);
+            }
+
+            private void paint() {
+              for (int k = 0; k < 4; k++)
+                buttons[k].setBackground(round(p.getInt("ring", 0) == levels[k] ? RED : 0xFF2C2C34));
+            }
+
+            protected void onResume() { super.onResume(); h.post(tick); }
+            protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
+
+            private void beep() {
+              final ToneGenerator t = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+              t.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 3000);
+              h.postDelayed(() -> t.release(), 3500);
+            }
+
+            private void update() {
+              Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+              if (i == null) return;
+              BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+              int pct = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+              double volt = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1000.0;
+              double temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0;
+              boolean plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+              long raw = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+              if (raw == Long.MIN_VALUE) raw = 0;
+              double amp = Math.abs(raw) < 20000 ? Math.abs(raw) / 1000.0 : Math.abs(raw) / 1000000.0;
+              double w = volt * amp;
+
+              if (plugged) {
+                if (!p.contains("sTime")) {
+                  p.edit().putLong("sTime", System.currentTimeMillis()).putInt("sPct", pct).putFloat("sPeak", 0).apply();
+                  points.clear(); peak = 0; sum = 0; count = 0;
+                }
+                peak = Math.max(peak, w); sum += w; count++;
+                points.add((float) w);
+                if (points.size() > 600) points.remove(0);
+                p.edit().putFloat("sPeak", (float) Math.max(peak, p.getFloat("sPeak", 0)))
+                    .putLong("sEnd", System.currentTimeMillis()).putInt("sEndPct", pct).apply();
+              } else if (p.contains("sTime")) {
+                long start = p.getLong("sTime", 0);
+                String line = new SimpleDateFormat("d MMM, h:mm a", Locale.US).format(new Date(start))
+                    + "\n" + p.getInt("sPct", 0) + "% se " + p.getInt("sEndPct", pct) + "%, "
+                    + ((p.getLong("sEnd", start) - start) / 60000) + " min, tez tareen "
+                    + Math.round(p.getFloat("sPeak", 0)) + " W";
+                String old = p.getString("log", "");
+                String[] all = (old.isEmpty() ? line : line + "\n\n" + old).split("\n\n");
+                String log = String.join("\n\n", Arrays.copyOf(all, Math.min(all.length, 10)));
+                p.edit().putString("log", log).remove("sTime").apply();
+                past.setText(log);
+              }
+
+              long ms = Build.VERSION.SDK_INT >= 28 ? bm.computeChargeTimeRemaining() : -1;
+              String big = "Charger lagayen", small = "Battery " + pct + "%";
+              if (plugged) {
+                big = pct >= 100 ? "Full ho gayi" : ms > 0 ? (ms / 60000) + " min baqi" : "Hisaab ho raha hai";
+                if (ms > 0) small = "Full hogi " + new SimpleDateFormat("h:mm a", Locale.US).format(new Date(System.currentTimeMillis() + ms));
+              }
+
+              String mode; int color = GREEN;
+              if (!plugged) { mode = "Battery kharch"; color = GRAY; why.setText("Charger nahi laga. Ye number phone ka kharch hai."); }
+              else if (temp >= 42) { mode = "Garam battery"; color = RED; why.setText("Phone battery bachane ke liye speed kam kar deta hai. Thanda hone dein."); }
+              else if (pct >= 80) { mode = "Aakhri hissa"; why.setText("80% ke baad har phone jaan boojh kar aahista charge karta hai."); }
+              else if (w < 7) { mode = "Aahista"; color = RED; why.setText("Charger, cable ya USB port kamzor lagta hai. Doosra try karen."); }
+              else if (w < 15) { mode = "Normal speed"; why.setText("Charging theek chal rahi hai."); }
+              else { mode = "Fast charging"; why.setText("Koi rukawat nahi, tez charging ho rahi hai."); }
+
+              gauge.set(w, pct, mode, color);
+              full.set(pct, big, small, color);
+              graph.invalidate();
+              stats.setText(String.format(Locale.US, "Sab se tez: %.1f W\nAusat: %.1f W\nVoltage: %.2f V\nCurrent: %.0f mA\nGarmi: %.1f C",
+                  peak, count > 0 ? sum / count : 0, volt, amp * 1000, temp));
+              long uah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+              String tech = i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY);
+              int hl = i.getIntExtra(BatteryManager.EXTRA_HEALTH, 0);
+              health.setText("Halat: " + (hl == BatteryManager.BATTERY_HEALTH_GOOD ? "Achi" : "Check karwayen")
+                  + "\nQisam: " + tech
+                  + (uah > 0 && pct > 0 ? "\nFull capacity (andazan): " + (uah * 100 / pct / 1000) + " mAh" : ""));
+
+              int target = p.getInt("ring", 0);
+              if (plugged && target > 0 && pct >= target && !rang) { rang = true; beep(); }
+              if (!plugged) rang = false;
+              if (hotSwitch.isChecked() && temp >= 42 && !hotRang) { hotRang = true; beep(); }
+              if (temp < 40) hotRang = false;
+            }
+
+            static class Gauge extends View {
+              Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
+              double w; float shown; int pct, color = GREEN; String mode = "";
+              Gauge(Context c) { super(c); }
+              void set(double watts, int level, String m, int col) { w = watts; pct = level; mode = m; color = col; invalidate(); }
+              protected void onDraw(Canvas c) {
+                float x = getWidth() / 2f, y = getHeight() / 2f, r = Math.min(x, y) * 0.92f;
+                shown += (pct - shown) * 0.08f;
+                float spin = SystemClock.uptimeMillis() % 2000 / 2000f * 90;
+                a.setStrokeWidth(r * 0.022f);
+                a.setStrokeCap(Paint.Cap.ROUND);
+                for (int k = 0; k < 90; k++) {
+                  double t = Math.toRadians(k * 4 - 90);
+                  boolean on = k < shown * 0.9f;
+                  a.setColor(on ? color : 0xFF33333B);
+                  float len = on && Math.abs(k - spin % Math.max(1, shown * 0.9f)) < 4 ? 0.78f : 0.84f;
+                  c.drawLine(x + (float) Math.cos(t) * r * len, y + (float) Math.sin(t) * r * len,
+                      x + (float) Math.cos(t) * r, y + (float) Math.sin(t) * r, a);
+                }
+                a.setTextAlign(Paint.Align.CENTER);
+                a.setColor(color); a.setTextSize(r * 0.13f);
+                c.drawText(mode, x, y - r * 0.33f, a);
+                a.setColor(Color.WHITE); a.setTextSize(r * 0.38f);
+                c.drawText(String.format(Locale.US, "%.1f W", w), x, y + r * 0.08f, a);
+                a.setTextSize(r * 0.18f);
+                c.drawText(pct + "%", x, y + r * 0.38f, a);
+                postInvalidateDelayed(32);
+              }
+            }
+
+            static class FullCard extends View {
+              Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
+              int pct, color = GREEN; String big = "", small = "";
+              FullCard(Context c) { super(c); }
+              void set(int level, String b, String s, int col) { pct = level; big = b; small = s; color = col; invalidate(); }
+              protected void onDraw(Canvas c) {
+                float W = getWidth(), H = getHeight(), d = getResources().getDisplayMetrics().density;
+                RectF box = new RectF(d * 2, d * 2, W - d * 2, H - d * 2);
+                a.setStyle(Paint.Style.FILL); a.setColor(CARD);
+                c.drawRoundRect(box, 18 * d, 18 * d, a);
+                c.save(); c.clipRect(0, 0, W * pct / 100f, H);
+                a.setColor((color & 0x00FFFFFF) | 0x55000000);
+                c.drawRoundRect(box, 18 * d, 18 * d, a);
+                c.restore();
+                a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(d * 2); a.setColor(color);
+                c.drawRoundRect(box, 18 * d, 18 * d, a);
+                a.setStyle(Paint.Style.FILL); a.setColor(Color.WHITE);
+                a.setTextSize(28 * d); c.drawText(big, 18 * d, H * 0.52f, a);
+                a.setTextSize(15 * d); c.drawText(small, 18 * d, H * 0.80f, a);
+              }
+            }
+
+            class Graph extends View {
+              Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
+              Graph(Context c) { super(c); }
+              protected void onDraw(Canvas c) {
+                float max = 10;
+                for (float v : points) max = Math.max(max, v);
+                a.setColor(GRAY); a.setTextSize(dp(11)); a.setStrokeWidth(dp(1));
+                c.drawText(Math.round(max) + " W", 0, dp(12), a);
+                c.drawLine(0, getHeight() - 2, getWidth(), getHeight() - 2, a);
+                a.setColor(RED); a.setStrokeWidth(dp(2));
+                for (int k = 1; k < points.size(); k++) {
+                  float step = getWidth() / (float) Math.max(60, points.size());
+                  c.drawLine((k - 1) * step, getHeight() - points.get(k - 1) / max * (getHeight() - dp(18)),
+                      k * step, getHeight() - points.get(k) / max * (getHeight() - dp(18)), a);
+                }
+              }
+            }
+          }
+          EOF
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WattMeter-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
