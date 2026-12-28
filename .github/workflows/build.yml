@@ -22,12 +22,15 @@ jobs:
           android {
             namespace 'com.my.wattmeter'
             compileSdk 34
-            defaultConfig { applicationId 'com.my.wattmeter2'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+            signingConfigs { mine { storeFile file('s.p12'); storeType 'pkcs12'; storePassword 'a3eb14a40d4f16768d11dad4'; keyAlias 'app'; keyPassword 'a3eb14a40d4f16768d11dad4' } }
+            buildTypes { debug { signingConfig signingConfigs.mine } }
+            defaultConfig { applicationId 'com.my.wattmeter3'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
           }
           EOF
+          echo 'MIIKBgIBAzCCCbwGCSqGSIb3DQEHAaCCCa0EggmpMIIJpTCCBAIGCSqGSIb3DQEHBqCCA/MwggPvAgEAMIID6AYJKoZIhvcNAQcBMFcGCSqGSIb3DQEFDTBKMCkGCSqGSIb3DQEFDDAcBAh4MEmMPIpvwAICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEBIJa9yz2aNVj/d9lu909fmAggOAqQUnLsIWEFR3OR2VRTcwT7rEsj3TflxeBiVwGRnCzBKZwzxNgIICJp9mLFUmDUdTO8CAYrCx18CqS9Fy39v6hiz8790FvAgdqmMQIBDkyskkMeowv4YyzlZVbygVDsTaGUuJf33SxPsU7KLXByWPXi4lqj6VAM9c0TU4SbTy7om7FGb0hOQUKdQ2QLF4zv+5KG2+Bl7bQ9Xw5TnsSjSqItOPNDO6trLGbGaz+kRodSkFHJrEuu7ACSH6HmjxrWBbeVD+LLe1aXPeesr9a7NebOz8s3KUurwrcxkWmeOtJxOD6Isr2y+6P3XyKGs1xfb1aS40hmTLcNxJTZ72Kw2fujHRelU/OLWAuLzGMQCwPE/A27ZcfJoielJx1gUiRAYzKjFyxmX4Tz8+5hiHp7RJup7slqmleRrYxi4Vr1m+3dCnPrmQjHCi0FSXVrfQpHdU503e4yeX4r/UCfZxol12TMnoN4eEydS6bbxnpqSgikjsLje8GammU8KFo4g6FjVINert+DGMu8WyhykaTSqxI9vvicuESXAt2vEimhyPJvNldCIGx5ja5VtxHhm881F15/DJEPkMwlc26eJyKBy4agKbbcXAXmTcKSlDeNj1kZd0i+uTLq1p41zIZ1DXVl+6MXyw0AxFv4j1KIPmI2sJ21oTOmO/pQ1iNkahZonbt+0oI886o6VnniG6DN5MvBvw22sM59J9DvgkER+r38+iObDbFdZNQ5ifVi1CrIj10zCs3sAsZThRN4Itv6SUWEz93nZY1k3urRp9FVpdqEpuydzROytBszsdQr7zEK2MuYNhq3p0qWk1p16FFbd3aL0YT9Mfe106pT5vwTfihzi3UfpbpoVjKWrlSPi4tNm061mTUVUd1k+I++sNM83FWm0X9BWlpE3mv3xGzlrwiyDO6fi6uMcly3NSD56E0lPUzbK92bjeEnA/YgxTD8e3xieP/Yj8z3u8rw55rpMyuiTaqj6CBi+5ArTa7otvQd62+D3dYXuBaYObG6foJVcdA9Gj6jp26K7bLsEgrdbqP3+C1TAIX4MysykPsPK5RNpdoSSSH7XTnnsem5RMw4l0g5Qojt6JpXRUI2bCY1fl4ni3/+ibY4m/PYtass4fteTAuIBbEM54uMQssjug7k5nXcXx0H/Xbuos8Qkvv9a+Px1PmlTSvLF27PXiK/0cgOHbNtQwggWbBgkqhkiG9w0BBwGgggWMBIIFiDCCBYQwggWABgsqhkiG9w0BDAoBAqCCBTEwggUtMFcGCSqGSIb3DQEFDTBKMCkGCSqGSIb3DQEFDDAcBAjNTXJWqodCbgICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEPSn40d9FenFJDJ2NTBHL/kEggTQRsVmQ3WQq1WHia3LbrA+v1E8e8+D4FTPUabt8k4eJ5fmgsk2JwpekrgIgr3UklFax5RIubRnYOWFH1Mn0bNUBRzGK4ppdoD6Ezknv9YfAK6Mq+xHIhpfX6I9Y0HVHSqw7Y3vVFE7YCMEBfE67VIP57/LaX1Rsj583nukPhVhNgpQISYAYtfUp4bY9znSlTF3PumV1XNf/deRLuD1B7MXcMvAZ0qCUFlrJw/mXTfM499UeGcoWKWpjbwJiC3ktkxBeLCmIPvD7jhFNKNinFg2WKJ7Fp4QWcau8u96MnkIjmdwo9rUAdV0vWO8G4D2sbNAR85+tKBTkjJBPqXpKp8ONck6Xq/bcNdi6bqd5Zyc0kYZD0pkSCNjb0EIyPmZKHCdk+KVt8dD7NRFr8V1F2a1lXho6+XcHJj18O57sgbls2Sc6vywy1/t1uxNUa8H8Z4T5jBZky/59XeBGQUXWm5mDchQYAN5Ogoz/V/rKsfNPUIzrr569s3w0LRoec3YkuOCYhfzGe3WT1fwLQ6+BkdrUsBu2T/fSHs0ipGnB6Zqv67gg3LejP/PPYJz+j4megm+jqagY86utb4kRk8PzcQzDrgigTZlDKaG5diXW41C1x8aQHQQjaBNWj0u/qhov63gnUG/nyx+DdSWDf11VNYSd4eW2IvNF5cvaozvKW+4R4ORPcER2YCLy+DW6Ndq/wYlN9ODwXeQS+CGdJ4Cx9ymcypzOx/Vg0cH2JeZG57UOvp/VrdiZ4U/e/F5+Mv+iUx9YWl0oi2j3bPT22zAwNp/MMXOeNc8RajJYQHZvEEltH0+/sVN7x4X0b4OhWQpuxI6EY6CjLK1pGoP1VTzdS8SysKodFx7l8xrpyLGQ/n3cyQ7HmKXnfXzvR9C7PrUV6nkRhka69+kJabUN9Xv4972i/mM583GMTke+6s/pqK2p23IF44dD3RAT8CoP0/11wZ8bVFS1KHFqxgLtHItygqFNDc9vRD4ZaI/Exy3qV56lAQx55OEfi0w4rv4b+nwXov44P1X9pCmAtbc+Z5kS+cLZhDjYA1OOcNy9BlAdaepxwYdOyH1EeEd8dG6Llt6Ly2wlKEo2FWiokcUmzUxQmE5HTRoGCixPlEFWv80FrgCFdECxKuGfaJFMFCJlMrlhZ6VGphNpOoe5GGGo3bdNqH9EHXIV3+C+kzT+JHyxgQQKhcJ0rH1PMMBzqEoc55UwG4+kBm9efaG/2wgwaxk5kbXCjl0MPlnLN+9QcWs+ofMP88rvZnsCoTAc6K6VXgeJ8gVdIESJZlwHwQVzSZUAXAo1FTjJEUhZKumMW6zUTfpKif7gBluu7efQSzUtg0jXbVgaiE+O5xeiqHHm8AkBiqhIPZDnoisqnnWG7vm75jNZPEoOnG414cPxo1hFzTIszCDz1AjE9Q8Cmx1EzLly98SCJaWNCMnIK1QFM3DzjNEaYnTd9hjeiFNVvTsoHhP+Gf3FRs/pOfXq8vWboCPHZrnqX5/tlaOU15Vm6fkvEJJTRQVtnOcB+X7QPYc0AXsI1QsCTbCn70kk16G3RzwN0o62ZiUTtyv90YTgTUm4YU0eS8HYvk12CmOAh55qaiscJLrIwDDmZORl5NANSKueFbv1fnGY/GlpvFrSSOn7H/pGmcxPDAVBgkqhkiG9w0BCRQxCB4GAGEAcABwMCMGCSqGSIb3DQEJFTEWBBQ8xF/KBsuMHMEh0uvrdXfQ2XaLJjBBMDEwDQYJYIZIAWUDBAIBBQAEIJ0sxwPkkNQhbFGAcxvzPI/r+MvpvunVII4y3npxR+GmBAh+thfz/LtFNAICCAA=' | base64 -d > app/s.p12
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="Saboor Watt Meter" android:theme="@android:style/Theme.Material.NoActionBar">
+            <application android:label="Watt Meter" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -102,13 +105,14 @@ jobs:
             protected void onCreate(Bundle b) {
               super.onCreate(b);
               p = getSharedPreferences("w", MODE_PRIVATE);
+              if (!unlocked()) { lockScreen(); return; }
               getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
               getWindow().setStatusBarColor(0xFF0B0B0F);
               getWindow().setNavigationBarColor(0xFF0B0B0F);
               LinearLayout box = new LinearLayout(this);
               box.setOrientation(LinearLayout.VERTICAL);
               box.setPadding(dp(16), dp(16), dp(16), dp(24));
-              TextView title = text(box, "Saboor Watt Meter", 14, GRAY);
+              TextView title = text(box, "W A T T   M E T E R", 14, GRAY);
               title.setGravity(Gravity.CENTER);
               gauge = new Gauge(this);
               box.addView(gauge, new LinearLayout.LayoutParams(-1, dp(300)));
@@ -151,12 +155,65 @@ jobs:
               setContentView(s);
             }
 
+            private String phoneCode() {
+              String id = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+              try {
+                byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(String.valueOf(id).getBytes("UTF-8"));
+                return hex(d, 4);
+              } catch (Exception e) { return ""; }
+            }
+
+            private String hex(byte[] d, int n) {
+              StringBuilder s = new StringBuilder();
+              for (int k = 0; k < n; k++) s.append(String.format(Locale.US, "%02X", d[k] & 255));
+              return s.toString();
+            }
+
+            private boolean valid(String pass) {
+              try {
+                javax.crypto.Mac m = javax.crypto.Mac.getInstance("HmacSHA256");
+                m.init(new javax.crypto.spec.SecretKeySpec("b233429fbde992c993fb41a9ad19adc44582e0726e4e2a73".getBytes("UTF-8"), "HmacSHA256"));
+                return hex(m.doFinal(phoneCode().getBytes("UTF-8")), 5).equalsIgnoreCase(pass.trim());
+              } catch (Exception e) { return false; }
+            }
+
+            private boolean unlocked() { return valid(p.getString("pass", "")); }
+
+            private void lockScreen() {
+              LinearLayout box = new LinearLayout(this);
+              box.setOrientation(LinearLayout.VERTICAL);
+              box.setGravity(Gravity.CENTER);
+              box.setPadding(dp(24), dp(24), dp(24), dp(24));
+              box.setBackgroundColor(0xFF0B0B0F);
+              text(box, "یہ ایپ لاک ہے", 24, Color.WHITE).setGravity(Gravity.CENTER);
+              text(box, "یہ فون کوڈ بیچنے والے کو بھیجیں:", 16, GRAY).setGravity(Gravity.CENTER);
+              TextView code = text(box, phoneCode(), 34, GREEN);
+              code.setGravity(Gravity.CENTER);
+              code.setTextIsSelectable(true);
+              final EditText in = new EditText(this);
+              in.setHint("پاسورڈ");
+              in.setSingleLine(true);
+              in.setTextColor(Color.WHITE);
+              in.setHintTextColor(GRAY);
+              in.setGravity(Gravity.CENTER);
+              box.addView(in, new LinearLayout.LayoutParams(-1, -2));
+              Button ok = new Button(this);
+              ok.setText("کھولیں");
+              ok.setOnClickListener(x -> {
+                String s = in.getText().toString().trim();
+                if (valid(s)) { p.edit().putString("pass", s).apply(); recreate(); }
+                else Toast.makeText(this, "پاسورڈ غلط ہے", Toast.LENGTH_LONG).show();
+              });
+              box.addView(ok, new LinearLayout.LayoutParams(-1, -2));
+              setContentView(box);
+            }
+
             private void paint() {
               for (int k = 0; k < 4; k++)
                 buttons[k].setBackground(round(p.getInt("ring", 0) == levels[k] ? RED : 0xFF2C2C34));
             }
 
-            protected void onResume() { super.onResume(); h.post(tick); }
+            protected void onResume() { super.onResume(); if (gauge != null) h.post(tick); }
             protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
 
             private void beep() {
