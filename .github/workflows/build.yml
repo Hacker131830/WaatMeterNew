@@ -27,7 +27,7 @@ jobs:
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="Watt Meter 2" android:theme="@android:style/Theme.Material.NoActionBar">
+            <application android:label="Saboor Watt Meter" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -108,7 +108,7 @@ jobs:
               LinearLayout box = new LinearLayout(this);
               box.setOrientation(LinearLayout.VERTICAL);
               box.setPadding(dp(16), dp(16), dp(16), dp(24));
-              TextView title = text(box, "W A T T   M E T E R", 14, GRAY);
+              TextView title = text(box, "Saboor Watt Meter", 14, GRAY);
               title.setGravity(Gravity.CENTER);
               gauge = new Gauge(this);
               box.addView(gauge, new LinearLayout.LayoutParams(-1, dp(300)));
